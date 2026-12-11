@@ -1,0 +1,10 @@
+{
+  "name": "Contract Reminder",
+  "short_name": "Contract Reminder",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#16324f",
+  "description": "Offline-first personal contract deadline tracker",
+  "icons": []
+}

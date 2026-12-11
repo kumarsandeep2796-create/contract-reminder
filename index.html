@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16324f">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Contract Reminder</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172334;background:#f3f6fa}
+*{box-sizing:border-box}body{margin:0}header{background:#16324f;color:white;padding:20px 16px}
+header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#d7e4ef;font-size:13px}
+main{max-width:850px;margin:auto;padding:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:white;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 5px #152b4012}
+.metric{font-size:26px;font-weight:700}.muted{color:#65758a;font-size:13px}
+h2{font-size:17px;margin:4px 0 12px}label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:11px;border:1px solid #ccd6e0;border-radius:9px;background:white}
+button{border:0;border-radius:9px;background:#1769aa;color:white;padding:11px 14px;font-weight:650;cursor:pointer;margin-top:10px}
+button.secondary{background:#e8eef5;color:#17334e}button.danger{background:#a62d37}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#eaf2f9;font-size:11px}
+.item{border-top:1px solid #e6ebf0;padding:12px 0}.item:first-child{border:0}
+.item strong{display:block}.item small{color:#65758a}.warn{color:#9b5b00}.bad{color:#a62d37}
+nav{display:flex;gap:8px;overflow:auto;margin:10px 0}nav button{white-space:nowrap;margin:0}
+.hidden{display:none}.note{background:#fff6df;border-left:4px solid #e1a62d;padding:10px;border-radius:7px;font-size:13px}
+footer{text-align:center;color:#718095;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>Contract Reminder</h1><p>Personal project and contractual deadline tracker</p></header>
+<main>
+<div class="note">Starter version: records are stored in this browser on this phone. Back up regularly. AI document interpretation and dependable background alarms are not yet included.</div>
+<nav>
+<button onclick="show('home')">Dashboard</button><button class="secondary" onclick="show('projects')">Projects</button><button class="secondary" onclick="show('events')">Obligations</button><button class="secondary" onclick="show('backup')">Backup</button>
+</nav>
+<section id="home">
+<div class="grid">
+<div class="card"><div class="muted">Projects</div><div class="metric" id="mProjects">0</div></div>
+<div class="card"><div class="muted">Upcoming obligations</div><div class="metric" id="mUpcoming">0</div></div>
+<div class="card"><div class="muted">Overdue</div><div class="metric" id="mOverdue">0</div></div>
+<div class="card"><div class="muted">Documents stored</div><div class="metric" id="mDocs">0</div></div>
+</div>
+<div class="card"><h2>Next deadlines</h2><div id="nextEvents" class="muted">No obligations added yet.</div></div>
+</section>
+<section id="projects" class="hidden">
+<div class="card"><h2>Create project</h2>
+<label>Project name</label><input id="pName" placeholder="e.g. NH-119D Ramnagar Project">
+<div class="row"><div><label>LOA date</label><input id="pLoa" type="date"></div><div><label>Tender final date</label><input id="pTender" type="date"></div></div>
+<div class="row"><div><label>Agreement date</label><input id="pAgreement" type="date"></div><div><label>Appointed date</label><input id="pAppointed" type="date"></div></div>
+<label>Tender document (PDF)</label><input id="dTender" type="file" accept="application/pdf">
+<label>LOA document (PDF)</label><input id="dLoa" type="file" accept="application/pdf">
+<label>Signed contract agreement (PDF)</label><input id="dAgreement" type="file" accept="application/pdf">
+<button onclick="addProject()">Save project and documents</button>
+</div>
+<div class="card"><h2>Saved projects</h2><div id="projectList" class="muted">No projects yet.</div></div>
+</section>
+<section id="events" class="hidden">
+<div class="card"><h2>Add contractual obligation</h2>
+<label>Project</label><select id="eProject"></select>
+<label>Event / obligation title</label><input id="eTitle" placeholder="e.g. Performance Security expiry">
+<div class="row"><div><label>Due date</label><input id="eDate" type="date"></div><div><label>Clause reference</label><input id="eClause" placeholder="e.g. Clause 4.2"></div></div>
+<div class="row"><div><label>Source document</label><select id="eSource"><option>Signed Contract Agreement</option><option>LOA</option><option>Tender Document</option><option>Manual entry</option></select></div><div><label>PDF page number</label><input id="ePage" type="number" min="1" placeholder="e.g. 45"></div></div>
+<label>Calculation basis / notes</label><textarea id="eNotes" rows="2" placeholder="e.g. 730 days from Appointed Date; verify contract counting rules"></textarea>
+<button onclick="addEvent()">Save obligation and schedule reminders</button>
+</div>
+<div class="card"><h2>All obligations</h2><div id="eventList" class="muted">No obligations yet.</div></div>
+</section>
+<section id="backup" class="hidden">
+<div class="card"><h2>Backup and restore</h2><p class="muted">Export a backup regularly. The backup includes project details, event records and uploaded PDFs.</p>
+<button onclick="exportBackup()">Download full backup</button>
+<label>Restore from backup JSON</label><input type="file" id="restoreFile" accept="application/json">
+<button class="secondary" onclick="restoreBackup()">Restore backup</button>
+</div>
+<div class="card"><h2>Notification test</h2><p class="muted">Notifications are checked when this app is opened. Android/browser settings may prevent delivery. This starter does not guarantee alarms while the app is closed.</p>
+<button class="secondary" onclick="enableNotifications()">Enable browser notifications</button>
+</div>
+</section>
+<footer>Contract Reminder · Local-first starter · Keep a separate backup</footer>
+</main>
+<script>
+const DB='contractReminderDB', VERSION=1; let db;
+function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{let d=r.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('events',{keyPath:'id'});d.createObjectStore('documents',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>rej(r.error)})}
+function all(store){return new Promise((res,rej)=>{let r=db.transaction(store).objectStore(store).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function put(store,obj){return new Promise((res,rej)=>{let t=db.transaction(store,'readwrite');t.objectStore(store).put(obj);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+function del(store,id){return new Promise((res,rej)=>{let t=db.transaction(store,'readwrite');t.objectStore(store).delete(id);t.oncomplete=()=>res()})}
+function uid(prefix){return prefix+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+function show(id){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');refresh()}
+async function addProject(){
+ const name=pName.value.trim(); if(!name){alert('Enter project name');return}
+ const id='PRJ-'+new Date().getFullYear()+'-'+String((await all('projects')).length+1).padStart(4,'0');
+ const p={id,name,loa:pLoa.value,tenderFinal:pTender.value,agreement:pAgreement.value,appointed:pAppointed.value,created:new Date().toISOString()};
+ await put('projects',p);
+ for(const [field,type] of [['dTender','Tender Document'],['dLoa','LOA'],['dAgreement','Signed Contract Agreement']]){
+  const f=document.getElementById(field).files[0]; if(f){await put('documents',{id:uid('DOC'),projectId:id,type,name:f.name,mime:f.type||'application/pdf',blob:f,added:new Date().toISOString()})}
+ }
+ ['pName','pLoa','pTender','pAgreement','pAppointed','dTender','dLoa','dAgreement'].forEach(x=>document.getElementById(x).value='');
+ alert('Project saved: '+id);refresh();
+}
+async function addEvent(){
+ const projectId=eProject.value,title=eTitle.value.trim(),due=eDate.value;
+ if(!projectId||!title||!due){alert('Select a project, enter event title and due date');return}
+ await put('events',{id:uid('EVT'),projectId,title,due,clause:eClause.value,source:eSource.value,page:ePage.value,notes:eNotes.value,status:'Upcoming',created:new Date().toISOString(),reminders:[10,5,1]});
+ ['eTitle','eDate','eClause','ePage','eNotes'].forEach(x=>document.getElementById(x).value='');
+ alert('Obligation saved. Reminders are checked when the app is opened.');refresh();checkReminders();
+}
+function fmt(d){return d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'Not entered'}
+function daysUntil(d){let a=new Date();a.setHours(0,0,0,0);return Math.round((new Date(d+'T00:00:00')-a)/86400000)}
+async function refresh(){
+ if(!db)return;const ps=await all('projects'),es=await all('events'),ds=await all('documents');
+ mProjects.textContent=ps.length;mDocs.textContent=ds.length;mUpcoming.textContent=es.filter(e=>daysUntil(e.due)>=0).length;mOverdue.textContent=es.filter(e=>daysUntil(e.due)<0&&e.status!=='Completed').length;
+ eProject.innerHTML=ps.map(p=>`<option value="${p.id}">${escapeHtml(p.name)} (${p.id})</option>`).join('');
+ projectList.innerHTML=ps.length?ps.map(p=>`<div class="item"><strong>${escapeHtml(p.name)}</strong><small>${p.id} · LOA: ${fmt(p.loa)} · Appointed: ${fmt(p.appointed)}</small><div class="row"><button class="secondary" onclick="showProjectEvents('${p.id}')">View obligations</button><button class="danger" onclick="removeProject('${p.id}')">Delete</button></div></div>`).join(''):'No projects yet.';
+ const sorted=es.sort((a,b)=>a.due.localeCompare(b.due));
+ const render=e=>{let n=daysUntil(e.due),cls=n<0?'bad':n<=5?'warn':'';let p=ps.find(x=>x.id===e.projectId);return `<div class="item"><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(p?.name||e.projectId)} · ${fmt(e.due)} · ${escapeHtml(e.clause||'No clause reference')}</small><div class="${cls}">${n<0?Math.abs(n)+' days overdue':n===0?'Due today':n+' days remaining'}</div><small>${escapeHtml(e.source)}${e.page?' · Page '+escapeHtml(e.page):''} · ${escapeHtml(e.status)}</small><div class="row"><button class="secondary" onclick="completeEvent('${e.id}')">Mark completed</button><button class="danger" onclick="deleteEvent('${e.id}')">Delete</button></div></div>`};
+ eventList.innerHTML=sorted.length?sorted.map(render).join(''):'No obligations yet.';
+ nextEvents.innerHTML=sorted.filter(e=>e.status!=='Completed').slice(0,6).map(render).join('')||'No upcoming obligations.';
+}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function completeEvent(id){let e=(await all('events')).find(x=>x.id===id);e.status='Completed';e.completed=new Date().toISOString();await put('events',e);refresh()}
+async function deleteEvent(id){if(confirm('Delete this obligation?')){await del('events',id);refresh()}}
+async function removeProject(id){if(!confirm('Delete project and its events and documents?'))return;for(let e of await all('events'))if(e.projectId===id)await del('events',e.id);for(let d of await all('documents'))if(d.projectId===id)await del('documents',d.id);await del('projects',id);refresh()}
+async function showProjectEvents(id){show('events');eProject.value=id;let es=(await all('events')).filter(e=>e.projectId===id);eventList.innerHTML=es.map(e=>`<div class="item"><strong>${escapeHtml(e.title)}</strong>${fmt(e.due)} · ${escapeHtml(e.clause||'')}</div>`).join('')||'No obligations for this project.'}
+async function enableNotifications(){if(!('Notification'in window)){alert('Notifications are not supported in this browser');return}let p=await Notification.requestPermission();alert('Notification permission: '+p);checkReminders()}
+async function checkReminders(){
+ if(!('Notification'in window)||Notification.permission!=='granted')return;
+ let es=await all('events'),today=new Date().toISOString().slice(0,10);
+ for(let e of es){if(e.status==='Completed')continue;let n=daysUntil(e.due);if([10,5,1].includes(n)){let key='shown-'+e.id+'-'+n+'-'+today;if(!localStorage.getItem(key)){new Notification('Contract Reminder: '+e.title,{body:n+' day(s) remaining · '+fmt(e.due)});localStorage.setItem(key,'1')}}}
+}
+async function exportBackup(){
+ let ps=await all('projects'),es=await all('events'),ds=await all('documents');
+ let docs=[];for(let d of ds){let data=await d.blob.arrayBuffer();let bytes=new Uint8Array(data);let binary='';for(let b of bytes)binary+=String.fromCharCode(b);docs.push({...d,blob: btoa(binary)})}
+ let blob=new Blob([JSON.stringify({format:'ContractReminderBackup',version:1,projects:ps,events:es,documents:docs},null,2)],{type:'application/json'});
+ download(blob,'contract-reminder-backup-'+new Date().toISOString().slice(0,10)+'.json');
+}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+async function restoreBackup(){let f=restoreFile.files[0];if(!f){alert('Choose a backup JSON file');return}try{let x=JSON.parse(await f.text());if(x.format!=='ContractReminderBackup')throw Error('Invalid backup');for(let p of x.projects)await put('projects',p);for(let e of x.events)await put('events',e);for(let d of x.documents){let binary=atob(d.blob),arr=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)arr[i]=binary.charCodeAt(i);d.blob=new Blob([arr],{type:d.mime});await put('documents',d)}alert('Backup restored');refresh()}catch(e){alert('Could not restore: '+e.message)}}
+openDB().then(()=>{refresh();checkReminders();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{})});
+</script>
+</body></html>
